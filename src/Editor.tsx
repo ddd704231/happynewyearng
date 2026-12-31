@@ -5,6 +5,8 @@ import { defaultDesign, inks, papers, skies, templates, withTemplate } from './c
 import type { CardDesign, Template } from './cards'
 import { Postcard } from './Postcard'
 import { SheepTools } from './SheepTools'
+import { SavePicture } from './SavePicture'
+import { byTouch, cardLink, drawCard, fileName, readPhoto } from './saving'
 import { MOST_SHEEP, sheepOf } from './sheep'
 import type { Sheep } from './sheep'
 
@@ -36,6 +38,9 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
   const [zoom, setZoom] = useState(100)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
+  const [drawing, setDrawing] = useState(false)
+  /** The finished picture, waiting to be kept. */
+  const [picture, setPicture] = useState<string | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -62,37 +67,36 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
 
   const downloadCard = async () => {
     const card = cardRef.current
-    if (!card) return
-    // hold the lambs still, right where they were put
-    card.classList.add('postcard-still')
+    if (!card || drawing) return
+    setDrawing(true)
     try {
-      const { toPng } = await import('html-to-image')
+      const drawn = await drawCard(card)
+      if (byTouch) {
+        setPicture(drawn)
+        return
+      }
       const link = document.createElement('a')
-      link.download = '2027-연하장.png'
-      link.href = await toPng(card, { pixelRatio: 3, filter: (node) => !(node instanceof Element && (node.classList.contains('lamb-grip') || node.classList.contains('card-writer'))) })
+      link.download = fileName
+      link.href = drawn
       link.click()
       onNotice('이미지를 저장했어요. 이제 보내기만 하면 돼요.')
     } catch {
       onNotice('이미지를 만들지 못했어요. 다시 시도해 주세요.')
     } finally {
-      card.classList.remove('postcard-still')
+      setDrawing(false)
     }
   }
 
   const shareCard = async () => {
-    // Photos are far too large for a URL, so the link carries everything else.
-    const { templateId, title, message, signature, accent, paper, font, align, sheep, sky } = design
-    const payload = JSON.stringify({ templateId, title, message, signature, accent, paper, font, align, sheep, sky })
-    const encoded = encodeURIComponent(window.btoa(unescape(encodeURIComponent(payload))))
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}?card=${encoded}`)
+      await navigator.clipboard.writeText(cardLink(design))
       onNotice(design.image ? '링크를 복사했어요. 사진은 빠지니, 사진까지 보내려면 이미지로 저장하세요.' : '링크를 복사했어요. 보고 싶은 사람에게 붙여넣으세요.')
     } catch {
       onNotice('링크를 복사하지 못했어요. 브라우저의 클립보드 권한을 확인해 주세요.')
     }
   }
 
-  const handleUpload = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
@@ -100,10 +104,11 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
       onNotice('이미지 파일을 골라 주세요.')
       return
     }
-    const reader = new FileReader()
-    reader.onload = () => onChange({ image: String(reader.result) })
-    reader.onerror = () => onNotice('이미지를 불러오지 못했어요.')
-    reader.readAsDataURL(file)
+    try {
+      onChange({ image: await readPhoto(file) })
+    } catch {
+      onNotice('이미지를 불러오지 못했어요.')
+    }
   }
 
   return (
@@ -115,7 +120,7 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
           <div className="action-bar">
             <button className="button button-quiet" onClick={onSave}>보관하기</button>
             <button className="button button-quiet" onClick={shareCard}>링크 복사</button>
-            <button className="button" onClick={downloadCard}>이미지 저장</button>
+            <button className="button" disabled={drawing} onClick={downloadCard}>{drawing ? '만드는 중…' : '이미지 저장'}</button>
           </div>
         </div>
       </div>
@@ -198,6 +203,8 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
           </div>
         </section>
       </div>
+
+      {picture && <SavePicture picture={picture} link={cardLink(design)} hasPhoto={!!design.image} onClose={() => setPicture(null)} onNotice={onNotice} />}
 
       {previewOpen && (
         <dialog ref={dialogRef} className="preview" aria-label="카드 미리보기" onClose={() => setPreviewOpen(false)} onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}>

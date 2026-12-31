@@ -83,13 +83,13 @@ function App() {
   }
 
   const saveCard = () => {
-    const item: SavedCard = { ...design, id: crypto.randomUUID(), savedAt: Date.now() }
+    const item: SavedCard = { ...design, id: String(Date.now()), savedAt: Date.now() }
     const updated = [item, ...savedCards.filter((card) => card.title !== design.title)].slice(0, 20)
     try {
       keepCards(updated)
       announce('내 카드에 고이 넣어 뒀어요.')
     } catch {
-      announce('저장 공간이 가득 찼어요. 더 작은 사진으로 다시 시도해 주세요.')
+      announce(savedCards.length ? '저장 공간이 가득 찼어요. 카드 모음에서 안 쓰는 카드를 지우고 다시 해 주세요.' : '이 브라우저에서는 보관할 수 없어요. 이미지로 저장해 주세요.')
     }
   }
 
