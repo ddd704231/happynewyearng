@@ -15,7 +15,10 @@ export type CardDesign = {
   sky?: Sky
 }
 
-export type SavedCard = CardDesign & { id: string; savedAt: number }
+/** A card that hangs on the wall for everyone, and the key that takes it down. */
+export type Hung = { id: string; key: string }
+
+export type SavedCard = CardDesign & { id: string; savedAt: number; hung?: Hung }
 
 export type Scene = 'dawn' | 'wine' | 'midnight' | 'cloud' | 'flower' | 'ribbon'
 

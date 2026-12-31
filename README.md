@@ -29,7 +29,11 @@ npm run dev
 - Full-size preview, PNG download, and shareable card links (links leave out uploaded photos)
 - Save cards locally and reopen them for editing
 
-Cards and uploaded images are stored in the current browser's `localStorage`. There is no backend, so saved cards are not published to other visitors.
+Cards and uploaded images are stored in the current browser's `localStorage`. A card is shown to other visitors only after its sender presses 모두에게 보여주기, and never with a photo.
+
+### Everyone's cards
+
+Shown cards live in the Firestore collection `cards` (`src/everyone.ts`). `firestore.rules` holds the rules; after changing them, paste them into Firebase > Firestore Database > Rules and publish. Each card is locked with a key that stays in the sender's browser, so only that browser can take it down. To remove someone else's card, delete it in the Firebase console. `VITE_WALL_HOST` points a build at a local Firestore emulator.
 
 ## Checks
 

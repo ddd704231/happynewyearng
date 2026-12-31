@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ChangeEvent } from 'react'
 import { AlignCenter, AlignLeft, Minus, Plus, X } from 'lucide-react'
 import { defaultDesign, inks, papers, skies, templates, withTemplate } from './cards'
-import type { CardDesign, Template } from './cards'
+import type { CardDesign, SavedCard, Template } from './cards'
 import { Postcard } from './Postcard'
 import { SheepTools } from './SheepTools'
 import { SavePicture } from './SavePicture'
@@ -17,7 +17,8 @@ type EditorProps = {
   onReset: () => void
   onSave: () => boolean
   /** Puts the card in the collection without a word. */
-  onKeep: () => boolean
+  onKeep: () => SavedCard | null
+  onKept: (message: string, card: SavedCard) => void
   /** Lets a lamb carry the card off, from where it lies. */
   onSendOff: (from: DOMRect) => void
   onNotice: (message: string) => void
@@ -37,14 +38,14 @@ const watchPhone = (onChange: () => void) => {
   return () => phone.removeEventListener('change', onChange)
 }
 
-export function Editor({ design, onChange, onPickScene, onReset, onSave, onKeep, onSendOff, onNotice }: EditorProps) {
+export function Editor({ design, onChange, onPickScene, onReset, onSave, onKeep, onKept, onSendOff, onNotice }: EditorProps) {
   const onPhone = useSyncExternalStore(watchPhone, () => phone.matches)
   const [zoom, setZoom] = useState(100)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [drawing, setDrawing] = useState(false)
   /** The finished picture, waiting to be kept. */
-  const [picture, setPicture] = useState<{ drawn: string; kept: boolean } | null>(null)
+  const [picture, setPicture] = useState<{ drawn: string; kept: SavedCard | null } | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -86,8 +87,12 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onKeep,
       link.href = drawn
       link.click()
       const kept = onKeep()
-      onNotice(kept ? '이미지를 저장했어요. 카드 모음에도 넣어 뒀어요.' : '이미지를 저장했어요. 이제 보내기만 하면 돼요.')
-      if (kept) sendOff()
+      if (!kept) {
+        onNotice('이미지를 저장했어요. 이제 보내기만 하면 돼요.')
+        return
+      }
+      onKept('이미지를 저장했어요. 카드 모음에도 넣어 뒀어요.', kept)
+      sendOff()
     } catch {
       onNotice('이미지를 만들지 못했어요. 다시 시도해 주세요.')
     } finally {
@@ -215,7 +220,7 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onKeep,
       {picture && <SavePicture picture={picture.drawn} link={cardLink(design)} hasPhoto={!!design.image} onClose={() => {
         setPicture(null)
         if (!picture.kept) return
-        onNotice('완성한 카드는 카드 모음에도 넣어 뒀어요.')
+        onKept('완성한 카드는 카드 모음에도 넣어 뒀어요.', picture.kept)
         sendOff()
       }} />}
 

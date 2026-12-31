@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Paste this into Firebase > Firestore Database > Rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /cards/{card} {
+      // Everyone can look through the cards, a page at a time.
+      allow list: if request.query.limit <= 30;
+
+      // Anyone can hang up a card, in this shape and no other.
+      allow create: if request.resource.data.keys().hasOnly(['card', 'lock', 'at'])
+        && request.resource.data.card is string
+        && request.resource.data.card.size() <= 3000
+        && request.resource.data.lock is string
+        && request.resource.data.lock.matches('^[0-9a-f]{64}$')
+        && request.resource.data.at == request.time;
+
+      // Only the device that hung it up knows the key to its lock. Turning the key wipes the card...
+      allow update: if request.resource.data.keys().hasOnly(['key'])
+        && request.resource.data.key is string
+        && 'lock' in resource.data
+        && hashing.sha256(request.resource.data.key).toHexString().lower() == resource.data.lock;
+
+      // ...and a wiped card can be cleared away.
+      allow delete: if !('card' in resource.data);
+    }
+  }
+}
