@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ChangeEvent } from 'react'
 import { AlignCenter, AlignLeft, Minus, Plus, X } from 'lucide-react'
 import { defaultDesign, inks, papers, skies, templates, withTemplate } from './cards'
@@ -24,7 +24,15 @@ const typeStyles = [
   { id: 'rounded', name: '돋움', family: '"Gowun Dodum", sans-serif' },
 ]
 
+/** On a small screen the words are typed on the card, so that nothing has to be scrolled back and forth. */
+const phone = window.matchMedia('(max-width: 720px)')
+const watchPhone = (onChange: () => void) => {
+  phone.addEventListener('change', onChange)
+  return () => phone.removeEventListener('change', onChange)
+}
+
 export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotice }: EditorProps) {
+  const onPhone = useSyncExternalStore(watchPhone, () => phone.matches)
   const [zoom, setZoom] = useState(100)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
@@ -61,7 +69,7 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
       const { toPng } = await import('html-to-image')
       const link = document.createElement('a')
       link.download = '2027-연하장.png'
-      link.href = await toPng(card, { pixelRatio: 3, filter: (node) => !(node instanceof Element && node.classList.contains('lamb-grip')) })
+      link.href = await toPng(card, { pixelRatio: 3, filter: (node) => !(node instanceof Element && (node.classList.contains('lamb-grip') || node.classList.contains('card-writer'))) })
       link.click()
       onNotice('이미지를 저장했어요. 이제 보내기만 하면 돼요.')
     } catch {
@@ -135,8 +143,9 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
             <button className="text-button" onClick={() => setPreviewOpen(true)}>미리보기</button>
           </div>
           <div className="stage-card" style={{ transform: `scale(${zoom / 100})` }} onPointerDown={() => setSelected(null)}>
-            <Postcard design={design} ref={cardRef} herding={{ selected, onSelect: setSelected, onChange: changeSheep, onRemove: removeSheep }} />
+            <Postcard design={design} ref={cardRef} onWrite={onPhone ? onChange : undefined} herding={{ selected, onSelect: setSelected, onChange: changeSheep, onRemove: removeSheep }} />
           </div>
+          {onPhone && <p className="write-hint">카드 속 글씨를 누르면 바로 쓸 수 있어요.</p>}
           <SheepTools
             lamb={sheep[current]}
             count={sheep.length}
@@ -149,9 +158,13 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
         </section>
 
         <section className="editor-fields" aria-label="카드 내용">
-          <label className="field"><span>제목</span><input value={design.title} maxLength={30} onChange={(event) => onChange({ title: event.target.value })} /></label>
-          <label className="field"><span>메시지 <small>{design.message.length}/120</small></span><textarea rows={3} value={design.message} maxLength={120} onChange={(event) => onChange({ message: event.target.value })} /></label>
-          <label className="field"><span>보내는 사람</span><input value={design.signature} maxLength={36} onChange={(event) => onChange({ signature: event.target.value })} /></label>
+          {!onPhone && (
+            <>
+              <label className="field"><span>제목</span><input value={design.title} maxLength={30} onChange={(event) => onChange({ title: event.target.value })} /></label>
+              <label className="field"><span>메시지 <small>{design.message.length}/120</small></span><textarea rows={3} value={design.message} maxLength={120} onChange={(event) => onChange({ message: event.target.value })} /></label>
+              <label className="field"><span>보내는 사람</span><input value={design.signature} maxLength={36} onChange={(event) => onChange({ signature: event.target.value })} /></label>
+            </>
+          )}
 
           <div className="field" role="group" aria-label="글꼴"><span>글꼴</span>
             <div className="field-row">
