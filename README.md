@@ -24,7 +24,7 @@ npm run dev
 - Korean landing page, card studio, and card collection
 - A snowball to roll with a lamb; the wish inside can go straight onto a card
 - Three card pictures with live text, type, paper, ink, alignment, and photo controls
-- A moon, shooting stars or hearts for the sky
+- A moon or shooting stars for the sky
 - Lambs that can be moved, resized, tilted, flipped, recoloured, added and removed on the card
 - Full-size preview, PNG download, and shareable card links (links leave out uploaded photos)
 - Save cards locally and reopen them for editing

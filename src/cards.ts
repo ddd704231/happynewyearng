@@ -32,7 +32,7 @@ export type Template = {
 export const templates: Template[] = [
   { id: 3, name: '폴짝, 해를 넘는 양', style: 'cloud', accent: '#ffffff', paper: '#4a70d2', title: '양처럼 포근한 한 해', message: '좋은 일은 양껏 찾아오고\n밤에는 푹 잠들길 바라요.' },
   { id: 0, name: '아침 해와 양', style: 'dawn', accent: '#26337f', paper: '#f0bad8', title: '해가 떴어요, 양도요', message: '첫 해를 보다가 생각나서 써요.\n올해도 잘 부탁해요.' },
-  { id: 4, name: '꽃밭에 선 양', style: 'flower', accent: '#26337f', paper: '#b8b4f0', title: '꽃길은 양보할게', message: '예쁜 길은 네가 걸어.\n나는 옆에서 풀 뜯을게.' },
+  { id: 4, name: '꽃밭에 선 양', style: 'flower', accent: '#26337f', paper: '#b8b4f0', title: '꽃길만 가득한 2027 되기', message: '걸음마다 좋은 일이\n활짝 피어날거양.' },
 ]
 
 /** No longer offered, but cards saved or sent with them still open. */
@@ -47,12 +47,11 @@ const everyTemplate = [...templates, ...retired]
 export const templateOf = (design: CardDesign) => everyTemplate.find((entry) => entry.id === design.templateId) ?? templates[0]
 
 /** Things to hang in the sky of any card. */
-export type Sky = 'moon' | 'comets' | 'hearts'
+export type Sky = 'moon' | 'comets'
 
 export const skies: { id: Sky; name: string }[] = [
   { id: 'moon', name: '달' },
   { id: 'comets', name: '별똥별' },
-  { id: 'hearts', name: '하트' },
 ]
 
 export const papers = [

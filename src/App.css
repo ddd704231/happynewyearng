@@ -124,7 +124,7 @@
 .scene-lamb { position: absolute; }
 .lamb-body { transform-origin: 50% 84%; }
 .postcard-copy { flex: 1 0 auto; padding: 5cqw 7cqw 3cqw; text-align: var(--card-align); }
-.postcard-title { font-size: 8cqw; font-weight: 400; line-height: 1.25; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.postcard-title { text-wrap: balance; font-size: 8cqw; font-weight: 400; line-height: 1.25; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .postcard-headline .postcard-title { font-size: 8.6cqw; font-weight: 700; letter-spacing: -.05em; }
 .postcard-message { margin-top: 3cqw; font-size: 4.1cqw; font-weight: 400; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .postcard-headline .postcard-message { font-size: 4.3cqw; line-height: 1.6; }
