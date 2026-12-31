@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { X } from 'lucide-react'
-import { defaultDesign, templates, withTemplate } from './cards'
+import { defaultDesign, skies, templateOf, withTemplate } from './cards'
 import type { CardDesign, SavedCard, Template } from './cards'
 import { Editor } from './Editor'
 import { Gallery } from './Gallery'
@@ -19,7 +19,7 @@ function getSharedDesign(): CardDesign | null {
     // Links made before the payload was escaped can arrive with "+" read as a space.
     const decoded = JSON.parse(decodeURIComponent(escape(window.atob(shared.replaceAll(' ', '+'))))) as Partial<CardDesign>
     if (typeof decoded.title !== 'string' || typeof decoded.message !== 'string') return null
-    return { ...defaultDesign, ...decoded, sheep: readSheep(decoded.sheep) }
+    return { ...defaultDesign, ...decoded, sheep: readSheep(decoded.sheep), sky: skies.find(({ id }) => id === decoded.sky)?.id }
   } catch {
     return null
   }
@@ -41,10 +41,9 @@ function App() {
   const [design, setDesign] = useState<CardDesign>(sharedDesign ?? defaultDesign)
   const [view, setView] = useState<View>(sharedDesign ? 'editor' : 'home')
   const [savedCards, setSavedCards] = useState<SavedCard[]>(getSavedCards)
-  const [liked, setLiked] = useState<string[]>([])
   const [notice, setNotice] = useState('')
-  /** The card as it was before a picture replaced it, for as long as the notice is up. */
-  const [undo, setUndo] = useState<CardDesign | null>(null)
+  /** Takes back the last change, for as long as the notice is up. */
+  const [undo, setUndo] = useState<(() => void) | null>(null)
   const [intro, setIntro] = useState(playIntro)
   const endIntro = useCallback(() => setIntro(false), [])
 
@@ -64,20 +63,30 @@ function App() {
   }
 
   const pickScene = (template: Template) => {
-    const before = templates.find((entry) => entry.id === design.templateId)
-    const decorated = !before || JSON.stringify({ ...design, sheep: design.sheep ?? null }) !== JSON.stringify({ ...design, ...withTemplate(design, before), image: undefined, sheep: null })
+    const plain = { ...design, ...withTemplate(design, templateOf(design)), image: undefined, sheep: null, sky: null }
+    const decorated = JSON.stringify({ ...design, sheep: design.sheep ?? null, sky: design.sky ?? null }) !== JSON.stringify(plain)
     setDesign(withTemplate(design, template))
     if (!decorated) return
     setNotice('그림을 처음 모습으로 바꿨어요.')
-    setUndo(design)
+    setUndo(() => () => setDesign(design))
+  }
+
+  const keepCards = (cards: SavedCard[]) => {
+    localStorage.setItem('new-year-cards', JSON.stringify(cards))
+    setSavedCards(cards)
+  }
+
+  const deleteCard = (card: SavedCard) => {
+    keepCards(savedCards.filter((entry) => entry.id !== card.id))
+    setNotice('카드를 지웠어요.')
+    setUndo(() => () => keepCards(savedCards))
   }
 
   const saveCard = () => {
     const item: SavedCard = { ...design, id: crypto.randomUUID(), savedAt: Date.now() }
     const updated = [item, ...savedCards.filter((card) => card.title !== design.title)].slice(0, 20)
     try {
-      localStorage.setItem('new-year-cards', JSON.stringify(updated))
-      setSavedCards(updated)
+      keepCards(updated)
       announce('내 카드에 고이 넣어 뒀어요.')
     } catch {
       announce('저장 공간이 가득 찼어요. 더 작은 사진으로 다시 시도해 주세요.')
@@ -102,8 +111,7 @@ function App() {
         {view === 'gallery' && (
           <Gallery
             savedCards={savedCards}
-            liked={liked}
-            onToggleLike={(name) => setLiked((current) => current.includes(name) ? current.filter((entry) => entry !== name) : [...current, name])}
+            onDelete={deleteCard}
             onOpen={(card) => { setDesign(card); go('editor') }}
             onMake={() => go('editor')}
           />
@@ -112,7 +120,7 @@ function App() {
         {view === 'snow' && <SnowField onWrite={(wish) => { updateDesign(wish); go('editor') }} />}
 
         {view !== 'snow' && <footer className="colophon"><span>복많이받양, 2027</span>{view === 'home' && <button className="replay" onClick={() => { window.scrollTo(0, 0); setIntro(true) }}>불꽃놀이 다시 보기</button>}<span>보관한 카드는 이 기기에만 남아요.</span></footer>}
-        {notice && <div className="toast" role="status">{notice}{undo && <button className="toast-undo" onClick={() => { setDesign(undo); setUndo(null); setNotice('') }}>되돌리기</button>}<button onClick={() => announce('')} aria-label="닫기"><X size={18} /></button></div>}
+        {notice && <div className="toast" role="status">{notice}{undo && <button className="toast-undo" onClick={() => { undo(); setUndo(null); setNotice('') }}>되돌리기</button>}<button onClick={() => announce('')} aria-label="닫기"><X size={18} /></button></div>}
       </div>
     </>
   )

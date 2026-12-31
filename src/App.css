@@ -81,7 +81,7 @@
 .wish-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(36px, 4vw, 64px) clamp(18px, 3vw, 52px); margin-top: clamp(36px, 4.5vw, 76px); }
 /* Cards drifting past. The track moves by exactly one set, so the loop has no seam. */
 .parade { overflow: hidden; margin: clamp(10px, 2vw, 36px) calc(var(--gutter) * -1) 0; }
-.parade-track { display: flex; width: max-content; animation: parade 64s linear infinite; }
+.parade-track { display: flex; width: max-content; animation: parade 96s linear infinite; }
 .parade-set { display: flex; align-items: flex-start; }
 .parade-card { flex: none; width: max(230px, 21vw); margin-right: clamp(26px, 3.4vw, 70px); padding: 44px 0 64px; animation: float 7s ease-in-out infinite alternate; }
 .parade-card:nth-child(2n) { margin-top: 38px; animation-duration: 8.5s; animation-delay: -4s; }
@@ -118,6 +118,7 @@
 .postcard-art { flex: 0 1 60%; min-height: 0; }
 .postcard-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
 .scene { position: absolute; inset: auto 0 0; aspect-ratio: 5 / 4; }
+.scene-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .scene-land { display: block; width: 100%; height: 100%; }
 .flock-field { position: absolute; inset: 0; }
 .scene-lamb { position: absolute; }
@@ -150,18 +151,14 @@
 .page h2 { font-size: 19px; font-weight: 700; line-height: 1.2; }
 
 /* Collection */
-.gallery-section + .gallery-section { margin-top: clamp(64px, 7vw, 110px); }
-.gallery-section h2 { margin-bottom: 20px; }
 .gallery-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 44px clamp(16px, 2.2vw, 36px); }
 .gallery-meta { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; }
-.like-button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
-.like-button:hover svg { fill: var(--pink); stroke: var(--pink); }
 .empty { display: grid; justify-items: start; gap: 20px; }
 
 /* Editor */
-.editor { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(360px, 2.1fr) minmax(300px, 1.25fr); gap: clamp(20px, 2.6vw, 44px); align-items: start; }
+.editor { display: grid; grid-template-columns: minmax(130px, 190px) minmax(360px, 2.1fr) minmax(300px, 1.25fr); gap: clamp(20px, 2.6vw, 44px); align-items: start; }
 .editor-scenes h2 { margin-bottom: 14px; }
-.scene-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 14px; }
+.scene-picker { display: grid; grid-template-columns: minmax(0, 190px); gap: 18px; }
 .scene-picker .card-label { padding-top: 7px; font-size: 15px; }
 .scene-picker .card-button:hover .postcard { transform: none; }
 .scene-picker [aria-pressed='true'] .postcard { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -209,8 +206,9 @@
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
 .swatches button { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(27 28 140 / .25); }
 .swatches button[aria-pressed='true'] { outline: 2px solid var(--ink); outline-offset: 3px; }
-.action-bar { position: sticky; z-index: 3; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; margin: 32px calc(var(--gutter) * -1) 0; padding: 14px var(--gutter); background: rgb(238 241 255 / .88); backdrop-filter: blur(16px); }
-.editor-page { padding-bottom: 0; }
+.page-actions { display: flex; align-items: center; gap: 24px; }
+.action-bar { display: flex; gap: 10px; }
+.editor-page { padding-bottom: 40px; }
 
 /* Overlays */
 .preview { margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
@@ -237,7 +235,7 @@
 @media (max-width: 1080px) {
   .editor { grid-template-columns: 1.6fr 1fr; }
   .editor-scenes { grid-column: 1 / -1; order: 1; }
-  .scene-picker { grid-template-columns: repeat(6, 1fr); }
+  .scene-picker { grid-template-columns: repeat(3, minmax(0, 200px)); }
   .gallery-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
@@ -254,10 +252,12 @@
   .wish-row > * { scroll-snap-align: start; }
   .editor { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .editor-scenes { order: 0; }
-  .scene-picker { grid-template-columns: repeat(6, 108px); overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 6px var(--gutter); }
-  .action-bar { justify-content: stretch; }
-  .action-bar .button { flex: 1 1 auto; min-height: 50px; padding: 0 12px; font-size: 16px; }
+  .scene-picker { grid-template-columns: repeat(3, 1fr); }
+  /* on phones the three actions float at the bottom, within reach of a thumb */
+  .action-bar { position: fixed; z-index: 3; inset: auto 0 0; padding: 14px var(--gutter); pointer-events: none; }
+  .action-bar .button { pointer-events: auto; box-shadow: 0 4px 18px rgb(84 104 196 / .35); flex: 1 1 auto; min-height: 50px; padding: 0 12px; font-size: 16px; }
   .app-editor .toast { bottom: 88px; }
+  .app-editor .colophon { padding-bottom: 100px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

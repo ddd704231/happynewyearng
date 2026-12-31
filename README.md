@@ -5,7 +5,7 @@ An independent internet post office for making, sending, and collecting 2027 New
 - `src/art/`: the painted pictures. They are see-through, so the paper colour of a card becomes its sky.
 - `tools/paint.py`: paints every picture in `src/art/` from the outlines in `src/lambShapes.ts` and `tools/letterShapes.ts`.
 - `public/grain.webp`: the weave of the paper, laid over every colour.
-- `src/Scene.tsx`: the land of the six card pictures. `src/sheep.ts` says which lambs stand in it, and `src/Flock.tsx` draws them and lets them be dragged, resized and turned.
+- `src/Scene.tsx`: the land of the card pictures. `src/sheep.ts` says which lambs stand in it, and `src/Flock.tsx` draws them and lets them be dragged, resized and turned.
 - `src/Lettering.tsx`: the greeting, one picture for each syllable. `src/Snow.tsx`: the falling snow.
 - `src/rolling.ts`: the lamb rolling a snowball. `src/SnowField.tsx`: its page and the wishes inside.
 - `src/Parade.tsx`: the cards drifting across the home page.
@@ -21,15 +21,15 @@ npm run dev
 
 ## Features
 
-- Korean landing page, card studio, and community collection
+- Korean landing page, card studio, and card collection
 - A snowball to roll with a lamb; the wish inside can go straight onto a card
-- Six editable card templates with live text, type, paper, ink, alignment, and photo controls
+- Three card pictures with live text, type, paper, ink, alignment, and photo controls
+- A moon, shooting stars or hearts for the sky
 - Lambs that can be moved, resized, tilted, flipped, recoloured, added and removed on the card
 - Full-size preview, PNG download, and shareable card links (links leave out uploaded photos)
 - Save cards locally and reopen them for editing
-- Sample community gallery with interactive likes
 
-Cards and uploaded images are stored in the current browser's `localStorage`. The community collection is sample content; a backend is not connected yet, so saved cards are not published to other visitors.
+Cards and uploaded images are stored in the current browser's `localStorage`. There is no backend, so saved cards are not published to other visitors.
 
 ## Checks
 

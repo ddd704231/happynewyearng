@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { AlignCenter, AlignLeft, Minus, Plus, X } from 'lucide-react'
-import { defaultDesign, inks, papers, templates, withTemplate } from './cards'
+import { defaultDesign, inks, papers, skies, templates, withTemplate } from './cards'
 import type { CardDesign, Template } from './cards'
 import { Postcard } from './Postcard'
 import { SheepTools } from './SheepTools'
@@ -73,8 +73,8 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
 
   const shareCard = async () => {
     // Photos are far too large for a URL, so the link carries everything else.
-    const { templateId, title, message, signature, accent, paper, font, align, sheep } = design
-    const payload = JSON.stringify({ templateId, title, message, signature, accent, paper, font, align, sheep })
+    const { templateId, title, message, signature, accent, paper, font, align, sheep, sky } = design
+    const payload = JSON.stringify({ templateId, title, message, signature, accent, paper, font, align, sheep, sky })
     const encoded = encodeURIComponent(window.btoa(unescape(encodeURIComponent(payload))))
     try {
       await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}?card=${encoded}`)
@@ -102,7 +102,14 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
     <main className="page editor-page">
       <div className="page-head">
         <h1 className="display">연하장 만들기</h1>
-        <button className="text-button" onClick={onReset}>처음부터</button>
+        <div className="page-actions">
+          <button className="text-button" onClick={onReset}>처음부터</button>
+          <div className="action-bar">
+            <button className="button button-quiet" onClick={onSave}>보관하기</button>
+            <button className="button button-quiet" onClick={shareCard}>링크 복사</button>
+            <button className="button" onClick={downloadCard}>이미지 저장</button>
+          </div>
+        </div>
       </div>
 
       <div className="editor">
@@ -156,6 +163,12 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
             </div>
           </div>
 
+          <div className="field" role="group" aria-label="하늘 장식"><span>하늘 장식</span>
+            <div className="segmented">
+              <button aria-pressed={!design.sky} onClick={() => onChange({ sky: undefined })}>없음</button>
+              {skies.map(({ id, name }) => <button key={id} aria-pressed={design.sky === id} onClick={() => onChange({ sky: id })}>{name}</button>)}
+            </div>
+          </div>
           <div className="field" role="group" aria-label="종이 색"><span>종이 색</span>
             <div className="swatches">{papers.map((color) => <button key={color.value} style={{ backgroundColor: color.value }} aria-label={`종이 ${color.name}`} aria-pressed={design.paper === color.value} onClick={() => onChange({ paper: color.value })} />)}</div>
           </div>
@@ -171,12 +184,6 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
             <input ref={uploadRef} type="file" accept="image/*" hidden onChange={handleUpload} />
           </div>
         </section>
-      </div>
-
-      <div className="action-bar">
-        <button className="button button-quiet" onClick={onSave}>보관하기</button>
-        <button className="button button-quiet" onClick={shareCard}>링크 복사</button>
-        <button className="button" onClick={downloadCard}>이미지 저장</button>
       </div>
 
       {previewOpen && (

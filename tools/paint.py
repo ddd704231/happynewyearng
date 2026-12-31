@@ -1,4 +1,4 @@
-"""Paints the chalky pictures: python tools/paint.py grain lambs pink blue letters land field star s0 s1 s2 s3 s4 s5 (needs numpy and Pillow)"""
+"""Paints the chalky pictures: python tools/paint.py grain lambs pink blue letters land field star s0 s1 s2 s3 s4 s5 sky (needs numpy and Pillow)"""
 import re, sys, os
 import numpy as np
 from PIL import Image, ImageDraw
@@ -185,4 +185,16 @@ def do_s5():
         L=over(L,flat(.7*np.exp(-((xx-x-3*S((yy-y)/16))/2.6)**2)*(yy>y)*(yy<y+95),'#8fa2ea'))
         L=over(L,chalk(f,max(2,r/9),body='#ffe7f3' if c else '#ffffff',shade='#f5a9cf' if c else '#d9ddff',glow=.6)); L=over(L,light(SH,x,y,r*.55,r*.55,'#ffffff' if c else '#f5b4d5'))
     scene('flower',L)
+def do_sky():
+    # what can be hung in the sky of any card
+    S=np.sin; yy,xx=np.mgrid[:800,:1000]
+    a=np.hypot(xx-190,yy-190); b=np.hypot(xx-240,yy-162); save(over(light(SH,190,190,300,290,'#dfe6ff',.55),chalk(step(-a,-117,-113)*step(b,98,102),4.5)),'sky-moon.webp',84)
+    L=empty(SH)
+    for x,y,n in ((190,230,270),(430,110,220),(660,215,230)):
+        al=(xx-x)*.8-(yy-y)*.6; ac=(xx-x)*.6+(yy-y)*.8; f=np.clip(al/n,0,1); L=over(L,flat(np.where(al>0,(1-f)**1.6*np.exp(-(ac/(2.5+7*(1-f)))**2),0)*.8,'#ffffff')); L=over(L,twinkle(SH,x,y,66))
+    save(L,'sky-comets.webp',84)
+    L=empty(SH)
+    for x,y,r in ((420,120,56),(255,165,30),(585,175,34)):
+        X=(xx-x)/r; Y=-(yy-y)/r+.1; e=X*X+(Y-.62*np.sqrt(np.abs(X)))**2-1; L=over(L,chalk(step(-e,-.05,.05),max(2.5,r/16),body='#ffe3f0',shade='#f7a6cc',halo='#fff2f8'))
+    save(L,'sky-hearts.webp',84)
 for k in sys.argv[1:]: globals()['do_'+k]()

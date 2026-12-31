@@ -1,9 +1,9 @@
 import type { CSSProperties, Ref } from 'react'
-import { defaultDesign, templates } from './cards'
+import { defaultDesign, templateOf } from './cards'
 import type { CardDesign } from './cards'
 import { Flock } from './Flock'
 import type { Herding } from './Flock'
-import { Scene } from './Scene'
+import { Scene, SkyCharm } from './Scene'
 import { sheepOf } from './sheep'
 
 const myeongjo = 'Eulyoo, "Nanum Myeongjo", serif'
@@ -15,7 +15,7 @@ const fonts: Record<string, string> = {
 }
 
 export function Postcard({ design, herding, ref }: { design: CardDesign; herding?: Herding; ref?: Ref<HTMLDivElement> }) {
-  const template = templates.find((entry) => entry.id === design.templateId) ?? templates[0]
+  const template = templateOf(design)
   const style = {
     '--paper': design.paper,
     '--card-ink': design.accent,
@@ -32,6 +32,7 @@ export function Postcard({ design, herding, ref }: { design: CardDesign; herding
           {design.image ? <img className="postcard-photo" src={design.image} alt="" /> : null}
           <div className="scene">
             {!design.image && <Scene name={template.style} />}
+            {design.sky && <SkyCharm name={design.sky} />}
             <Flock sheep={sheepOf(design)} herding={herding} />
           </div>
         </div>

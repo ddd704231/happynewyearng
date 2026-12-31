@@ -1,4 +1,4 @@
-import { templates } from './cards'
+import { templateOf } from './cards'
 import type { CardDesign, Scene } from './cards'
 import type { Pose } from './lambShapes'
 
@@ -51,7 +51,7 @@ const own: Record<Scene, Sheep[]> = {
 export function sheepOf(design: CardDesign): Sheep[] {
   if (design.sheep) return design.sheep
   if (design.image) return []
-  return own[(templates.find((entry) => entry.id === design.templateId) ?? templates[0]).style]
+  return own[templateOf(design).style]
 }
 
 const clamp = (value: number, from: number, to: number) => Math.min(to, Math.max(from, value))
