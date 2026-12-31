@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
+import { AlignCenter, AlignLeft, Minus, Plus, X } from 'lucide-react'
+import { defaultDesign, inks, papers, templates, withTemplate } from './cards'
+import type { CardDesign, Template } from './cards'
+import { Postcard } from './Postcard'
+import { SheepTools } from './SheepTools'
+import { MOST_SHEEP, sheepOf } from './sheep'
+import type { Sheep } from './sheep'
+
+type EditorProps = {
+  design: CardDesign
+  onChange: (changes: Partial<CardDesign>) => void
+  onPickScene: (template: Template) => void
+  onReset: () => void
+  onSave: () => void
+  onNotice: (message: string) => void
+}
+
+const typeStyles = [
+  { id: 'poster', name: '명조', family: 'Eulyoo, "Nanum Myeongjo", serif' },
+  { id: 'sans', name: '고딕', family: '"Gothic A1", sans-serif' },
+  { id: 'serif', name: '바탕', family: '"Gowun Batang", serif' },
+  { id: 'rounded', name: '돋움', family: '"Gowun Dodum", sans-serif' },
+]
+
+export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotice }: EditorProps) {
+  const [zoom, setZoom] = useState(100)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [selected, setSelected] = useState<number | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const uploadRef = useRef<HTMLInputElement>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    if (previewOpen) dialogRef.current?.showModal()
+  }, [previewOpen])
+
+  const sheep = sheepOf(design)
+  // the tools act on the lamb that was touched last, or the first one
+  const current = selected !== null && selected < sheep.length ? selected : 0
+
+  const changeSheep = (index: number, changes: Partial<Sheep>) => onChange({ sheep: sheep.map((lamb, at) => at === index ? { ...lamb, ...changes } : lamb) })
+  const removeSheep = (index: number) => {
+    onChange({ sheep: sheep.filter((_, at) => at !== index) })
+    setSelected(null)
+  }
+  const addSheep = () => {
+    if (sheep.length >= MOST_SHEEP) return
+    const spot = sheep.length % 3
+    onChange({ sheep: [...sheep, { pose: (['side', 'leap', 'look'] as const)[spot], x: [230, 770, 500][spot], y: [640, 220, 700][spot], width: 300 }] })
+    setSelected(sheep.length)
+  }
+
+  const downloadCard = async () => {
+    const card = cardRef.current
+    if (!card) return
+    // hold the lambs still, right where they were put
+    card.classList.add('postcard-still')
+    try {
+      const { toPng } = await import('html-to-image')
+      const link = document.createElement('a')
+      link.download = '2027-연하장.png'
+      link.href = await toPng(card, { pixelRatio: 3, filter: (node) => !(node instanceof Element && node.classList.contains('lamb-grip')) })
+      link.click()
+      onNotice('이미지를 저장했어요. 이제 보내기만 하면 돼요.')
+    } catch {
+      onNotice('이미지를 만들지 못했어요. 다시 시도해 주세요.')
+    } finally {
+      card.classList.remove('postcard-still')
+    }
+  }
+
+  const shareCard = async () => {
+    // Photos are far too large for a URL, so the link carries everything else.
+    const { templateId, title, message, signature, accent, paper, font, align, sheep } = design
+    const payload = JSON.stringify({ templateId, title, message, signature, accent, paper, font, align, sheep })
+    const encoded = encodeURIComponent(window.btoa(unescape(encodeURIComponent(payload))))
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}?card=${encoded}`)
+      onNotice(design.image ? '링크를 복사했어요. 사진은 빠지니, 사진까지 보내려면 이미지로 저장하세요.' : '링크를 복사했어요. 보고 싶은 사람에게 붙여넣으세요.')
+    } catch {
+      onNotice('링크를 복사하지 못했어요. 브라우저의 클립보드 권한을 확인해 주세요.')
+    }
+  }
+
+  const handleUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      onNotice('이미지 파일을 골라 주세요.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => onChange({ image: String(reader.result) })
+    reader.onerror = () => onNotice('이미지를 불러오지 못했어요.')
+    reader.readAsDataURL(file)
+  }
+
+  return (
+    <main className="page editor-page">
+      <div className="page-head">
+        <h1 className="display">연하장 만들기</h1>
+        <button className="text-button" onClick={onReset}>처음부터</button>
+      </div>
+
+      <div className="editor">
+        <section className="editor-scenes" aria-label="그림">
+          <h2>그림</h2>
+          <div className="scene-picker">
+            {templates.map((template) => (
+              <button key={template.id} className="card-button" aria-pressed={design.templateId === template.id} onClick={() => onPickScene(template)}>
+                <Postcard design={withTemplate(defaultDesign, template)} />
+                <span className="card-label">{template.name}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="editor-stage" aria-label="내 연하장">
+          <div className="stage-tools">
+            <div className="zoom">
+              <button aria-label="축소" disabled={zoom <= 80} onClick={() => setZoom((current) => current - 10)}><Minus size={18} /></button>
+              <span>{zoom}%</span>
+              <button aria-label="확대" disabled={zoom >= 120} onClick={() => setZoom((current) => current + 10)}><Plus size={18} /></button>
+            </div>
+            <button className="text-button" onClick={() => setPreviewOpen(true)}>미리보기</button>
+          </div>
+          <div className="stage-card" style={{ transform: `scale(${zoom / 100})` }} onPointerDown={() => setSelected(null)}>
+            <Postcard design={design} ref={cardRef} herding={{ selected, onSelect: setSelected, onChange: changeSheep, onRemove: removeSheep }} />
+          </div>
+          <SheepTools
+            lamb={sheep[current]}
+            count={sheep.length}
+            changed={design.sheep !== undefined}
+            onChange={(changes) => { setSelected(current); changeSheep(current, changes) }}
+            onAdd={addSheep}
+            onRemove={() => removeSheep(current)}
+            onRestore={() => { onChange({ sheep: undefined }); setSelected(null) }}
+          />
+        </section>
+
+        <section className="editor-fields" aria-label="카드 내용">
+          <label className="field"><span>제목</span><input value={design.title} maxLength={30} onChange={(event) => onChange({ title: event.target.value })} /></label>
+          <label className="field"><span>메시지 <small>{design.message.length}/120</small></span><textarea rows={3} value={design.message} maxLength={120} onChange={(event) => onChange({ message: event.target.value })} /></label>
+          <label className="field"><span>보내는 사람</span><input value={design.signature} maxLength={36} onChange={(event) => onChange({ signature: event.target.value })} /></label>
+
+          <div className="field" role="group" aria-label="글꼴"><span>글꼴</span>
+            <div className="field-row">
+              <div className="segmented">{typeStyles.map((type) => <button key={type.id} className={`type-${type.id}`} style={{ fontFamily: type.family }} aria-pressed={design.font === type.id} onClick={() => onChange({ font: type.id })}>{type.name}</button>)}</div>
+              <div className="segmented">
+                <button aria-label="왼쪽 정렬" aria-pressed={design.align === 'left'} onClick={() => onChange({ align: 'left' })}><AlignLeft size={18} /></button>
+                <button aria-label="가운데 정렬" aria-pressed={design.align === 'center'} onClick={() => onChange({ align: 'center' })}><AlignCenter size={18} /></button>
+              </div>
+            </div>
+          </div>
+
+          <div className="field" role="group" aria-label="종이 색"><span>종이 색</span>
+            <div className="swatches">{papers.map((color) => <button key={color.value} style={{ backgroundColor: color.value }} aria-label={`종이 ${color.name}`} aria-pressed={design.paper === color.value} onClick={() => onChange({ paper: color.value })} />)}</div>
+          </div>
+          <div className="field" role="group" aria-label="글자 색"><span>글자 색</span>
+            <div className="swatches">{inks.map((color) => <button key={color.value} style={{ backgroundColor: color.value }} aria-label={`글자 ${color.name}`} aria-pressed={design.accent === color.value} onClick={() => onChange({ accent: color.value })} />)}</div>
+          </div>
+
+          <div className="field" role="group" aria-label="사진"><span>사진</span>
+            <div className="field-row field-row-start">
+              <button className="text-button" onClick={() => uploadRef.current?.click()}>{design.image ? '사진 바꾸기' : '사진 넣기'}</button>
+              {design.image && <button className="text-button" onClick={() => onChange({ image: undefined })}>사진 빼기</button>}
+            </div>
+            <input ref={uploadRef} type="file" accept="image/*" hidden onChange={handleUpload} />
+          </div>
+        </section>
+      </div>
+
+      <div className="action-bar">
+        <button className="button button-quiet" onClick={onSave}>보관하기</button>
+        <button className="button button-quiet" onClick={shareCard}>링크 복사</button>
+        <button className="button" onClick={downloadCard}>이미지 저장</button>
+      </div>
+
+      {previewOpen && (
+        <dialog ref={dialogRef} className="preview" aria-label="카드 미리보기" onClose={() => setPreviewOpen(false)} onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}>
+          <Postcard design={design} />
+          <button className="preview-close" aria-label="미리보기 닫기" onClick={() => dialogRef.current?.close()}><X size={26} /></button>
+        </dialog>
+      )}
+    </main>
+  )
+}

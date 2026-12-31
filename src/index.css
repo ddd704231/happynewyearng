@@ -1,0 +1,31 @@
+/* Eulyoo1945 is free to use on web pages, but its license does not allow embedding or passing on the file.
+   It shows where it is installed; Nanum Myeongjo stands in elsewhere. */
+@font-face { font-family: Eulyoo; src: local('Eulyoo1945-Regular'), local('Eulyoo1945'); font-weight: 400; }
+@font-face { font-family: Eulyoo; src: local('Eulyoo1945-SemiBold'), local('Eulyoo1945 SemiBold'); font-weight: 700; }
+
+:root {
+  --pink: #c92f78;
+  --ink: #26337f;
+  --page: #eef1ff;
+  /* the weave of the paper, laid over every colour */
+  --grain: url('/grain.webp') 0 0 / 320px;
+  --night: linear-gradient(#3657bd, #4a6dd2 45%, #8d9cec 82%, #c3b7ee);
+  --gutter: clamp(20px, 2.8vw, 48px);
+  color: var(--ink);
+  color-scheme: light;
+  background: var(--page);
+  font-family: Eulyoo, 'Nanum Myeongjo', serif;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.6;
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; }
+h1, h2, p { margin: 0; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+::selection { background: var(--ink); color: #fff; }
