@@ -15,7 +15,11 @@ type EditorProps = {
   onChange: (changes: Partial<CardDesign>) => void
   onPickScene: (template: Template) => void
   onReset: () => void
-  onSave: () => void
+  onSave: () => boolean
+  /** Puts the card in the collection without a word. */
+  onKeep: () => boolean
+  /** Lets a lamb carry the card off, from where it lies. */
+  onSendOff: (from: DOMRect) => void
   onNotice: (message: string) => void
 }
 
@@ -33,14 +37,14 @@ const watchPhone = (onChange: () => void) => {
   return () => phone.removeEventListener('change', onChange)
 }
 
-export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotice }: EditorProps) {
+export function Editor({ design, onChange, onPickScene, onReset, onSave, onKeep, onSendOff, onNotice }: EditorProps) {
   const onPhone = useSyncExternalStore(watchPhone, () => phone.matches)
   const [zoom, setZoom] = useState(100)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [drawing, setDrawing] = useState(false)
   /** The finished picture, waiting to be kept. */
-  const [picture, setPicture] = useState<string | null>(null)
+  const [picture, setPicture] = useState<{ drawn: string; kept: boolean } | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -65,6 +69,8 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
     setSelected(sheep.length)
   }
 
+  const sendOff = () => { if (cardRef.current) onSendOff(cardRef.current.getBoundingClientRect()) }
+
   const downloadCard = async () => {
     const card = cardRef.current
     if (!card || drawing) return
@@ -72,14 +78,16 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
     try {
       const drawn = await drawCard(card)
       if (byTouch) {
-        setPicture(drawn)
+        setPicture({ drawn, kept: onKeep() })
         return
       }
       const link = document.createElement('a')
       link.download = fileName
       link.href = drawn
       link.click()
-      onNotice('이미지를 저장했어요. 이제 보내기만 하면 돼요.')
+      const kept = onKeep()
+      onNotice(kept ? '이미지를 저장했어요. 카드 모음에도 넣어 뒀어요.' : '이미지를 저장했어요. 이제 보내기만 하면 돼요.')
+      if (kept) sendOff()
     } catch {
       onNotice('이미지를 만들지 못했어요. 다시 시도해 주세요.')
     } finally {
@@ -118,7 +126,7 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
         <div className="page-actions">
           <button className="text-button" onClick={onReset}>처음부터</button>
           <div className="action-bar">
-            <button className="button button-quiet" onClick={onSave}>보관하기</button>
+            <button className="button button-quiet" onClick={() => { if (onSave()) sendOff() }}>보관하기</button>
             <button className="button button-quiet" onClick={shareCard}>링크 복사</button>
             <button className="button" disabled={drawing} onClick={downloadCard}>{drawing ? '만드는 중…' : '이미지 저장'}</button>
           </div>
@@ -204,7 +212,12 @@ export function Editor({ design, onChange, onPickScene, onReset, onSave, onNotic
         </section>
       </div>
 
-      {picture && <SavePicture picture={picture} link={cardLink(design)} hasPhoto={!!design.image} onClose={() => setPicture(null)} onNotice={onNotice} />}
+      {picture && <SavePicture picture={picture.drawn} link={cardLink(design)} hasPhoto={!!design.image} onClose={() => {
+        setPicture(null)
+        if (!picture.kept) return
+        onNotice('완성한 카드는 카드 모음에도 넣어 뒀어요.')
+        sendOff()
+      }} />}
 
       {previewOpen && (
         <dialog ref={dialogRef} className="preview" aria-label="카드 미리보기" onClose={() => setPreviewOpen(false)} onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}>
